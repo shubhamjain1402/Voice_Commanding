@@ -1,16 +1,14 @@
 import React from 'react';
-import { X, Star, ShoppingCart, GitCompare, ExternalLink } from 'lucide-react';
+import { X, Star, ShoppingCart } from 'lucide-react';
 import { useUIStore, useShoppingListStore } from '../store';
 import { formatPrice } from '../services/productSearch';
 import { getCategoryIcon, categorizeItem } from '../lib/categorization';
-import { useSettingsStore } from '../store';
 
 export function ProductDetailsModal() {
   const product = useUIStore(s => s.showProductDetails);
   const setShowProductDetails = useUIStore(s => s.setShowProductDetails);
   const addItem = useShoppingListStore(s => s.addItem);
   const addToast = useUIStore(s => s.addToast);
-  const currency = useSettingsStore(s => s.currency);
 
   if (!product) return null;
 

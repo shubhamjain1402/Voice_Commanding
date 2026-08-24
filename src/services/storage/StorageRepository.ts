@@ -1,4 +1,4 @@
-import { ShoppingListItem, PurchaseHistory, UserPreferences, Suggestion } from '../../types';
+import { ShoppingListItem, PurchaseHistory, UserPreferences, UndoEntry } from '../../types';
 
 export interface StorageRepository {
   // Shopping List
@@ -27,37 +27,15 @@ export interface StorageRepository {
   addDismissedSuggestion(id: string): Promise<void>;
 
   // Undo Stack
-  getUndoStack(): Promise<any[]>;
-  pushUndoStack(entry: any): Promise<void>;
-  popUndoStack(): Promise<any | null>;
+  getUndoStack(): Promise<UndoEntry[]>;
+  pushUndoStack(entry: UndoEntry): Promise<void>;
+  popUndoStack(): Promise<UndoEntry | null>;
 
   // Reset
   clearAll(): Promise<void>;
 }
 
 export function createStorageRepository(): StorageRepository {
-  // Try Firebase first, fall back to localStorage
-  if (isFirebaseConfigured()) {
-    return createFirebaseRepository();
-  }
-  return createLocalStorageRepository();
-}
-
-function isFirebaseConfigured(): boolean {
-  return !!(
-    import.meta.env.VITE_FIREBASE_API_KEY &&
-    import.meta.env.VITE_FIREBASE_AUTH_DOMAIN &&
-    import.meta.env.VITE_FIREBASE_PROJECT_ID
-  );
-}
-
-// ============================================================
-// Lazy imports to avoid errors when Firebase is not configured
-// ============================================================
-function createFirebaseRepository(): StorageRepository {
-  // This would be the Firebase implementation
-  // For now, fall back to localStorage
-  console.log('Firebase not fully implemented, using localStorage fallback');
   return createLocalStorageRepository();
 }
 
@@ -69,6 +47,7 @@ function createLocalStorageRepository(): StorageRepository {
     FAVORITES: 'shopvoice_favorites',
     DISMISSED: 'shopvoice_dismissed_suggestions',
     UNDO_STACK: 'shopvoice_undo_stack',
+    SETTINGS_STORE: 'shopvoice-settings',
   };
 
   function load<T>(key: string, fallback: T): T {
@@ -80,11 +59,12 @@ function createLocalStorageRepository(): StorageRepository {
     }
   }
 
-  function save(key: string, data: any): void {
+  function save(key: string, data: unknown): void {
     try {
       localStorage.setItem(key, JSON.stringify(data));
     } catch (e) {
       console.error('Failed to save to localStorage:', e);
+      throw new Error('Unable to save ShopVoice data locally.', { cause: e });
     }
   }
 
@@ -177,11 +157,11 @@ function createLocalStorageRepository(): StorageRepository {
       }
     },
 
-    async getUndoStack(): Promise<any[]> {
-      return load<any[]>(KEYS.UNDO_STACK, []);
+    async getUndoStack(): Promise<UndoEntry[]> {
+      return load<UndoEntry[]>(KEYS.UNDO_STACK, []);
     },
 
-    async pushUndoStack(entry: any): Promise<void> {
+    async pushUndoStack(entry: UndoEntry): Promise<void> {
       const stack = await this.getUndoStack();
       stack.push(entry);
       // Keep only last 20 actions
@@ -189,7 +169,7 @@ function createLocalStorageRepository(): StorageRepository {
       save(KEYS.UNDO_STACK, stack);
     },
 
-    async popUndoStack(): Promise<any | null> {
+    async popUndoStack(): Promise<UndoEntry | null> {
       const stack = await this.getUndoStack();
       const entry = stack.pop();
       save(KEYS.UNDO_STACK, stack);

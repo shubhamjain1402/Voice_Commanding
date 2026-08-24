@@ -4,7 +4,7 @@ import { useUIStore, useShoppingListStore } from '../store';
 import { productCatalog } from '../data/productCatalog';
 import { formatPrice } from '../services/productSearch';
 import { getCategoryIcon, categorizeItem } from '../lib/categorization';
-import { useSettingsStore } from '../store';
+import { Product } from '../types';
 
 export function CompareProductsView() {
   const compareItems = useUIStore(s => s.compareItems);
@@ -12,7 +12,6 @@ export function CompareProductsView() {
   const toggleCompareItem = useUIStore(s => s.toggleCompareItem);
   const addItem = useShoppingListStore(s => s.addItem);
   const addToast = useUIStore(s => s.addToast);
-  const currency = useSettingsStore(s => s.currency);
 
   if (compareItems.length === 0) return null;
 
@@ -30,7 +29,7 @@ export function CompareProductsView() {
     }
   });
 
-  const handleAddToList = async (product: any) => {
+  const handleAddToList = async (product: Product) => {
     const category = categorizeItem(product.name);
     await addItem({
       name: product.name,

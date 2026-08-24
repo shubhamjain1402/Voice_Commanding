@@ -24,7 +24,7 @@ export function searchProducts(
         ...Object.values(product.specifications || {}),
       ].join(' ').toLowerCase();
 
-      return words.some(word => searchable.includes(word));
+      return words.every(word => searchable.includes(word));
     });
   }
 
@@ -166,4 +166,13 @@ export function formatPrice(price: number, currency: string = 'INR'): string {
   };
   const symbol = symbols[currency] || currency;
   return `${symbol}${price.toLocaleString()}`;
+}
+
+// The bundled catalog is denominated in INR. These intentionally fixed demo
+// rates make spoken USD/EUR limits useful without claiming live FX accuracy.
+const DEMO_RATES_TO_INR: Record<string, number> = { INR: 1, USD: 83, EUR: 90, GBP: 106 };
+
+export function toCatalogPrice(price: number | undefined, currency: string | undefined): number | undefined {
+  if (price === undefined) return undefined;
+  return Math.round(price * (DEMO_RATES_TO_INR[currency || 'INR'] || 1));
 }

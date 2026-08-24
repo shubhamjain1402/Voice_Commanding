@@ -62,7 +62,9 @@ const unitMap: Record<string, string> = {
   pack: 'pack', packs: 'pack', packet: 'pack', packets: 'pack',
   box: 'box', boxes: 'box',
   bottle: 'bottle', bottles: 'bottle',
+  botella: 'bottle', botellas: 'bottle',
   bag: 'bag', bags: 'bag',
+  paquete: 'pack', paquetes: 'pack',
   dozen: 'dozen',
   set: 'set', sets: 'set',
 };
@@ -113,6 +115,11 @@ const intentAliases: Record<string, CommandIntent> = {
 // ============================================================
 // Helper functions
 // ============================================================
+function containsTerm(text: string, term: string): boolean {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i').test(text);
+}
+
 function parseSpokenNumber(text: string): number | undefined {
   const cleaned = text.trim().toLowerCase();
 
@@ -145,21 +152,23 @@ function parseSpokenNumber(text: string): number | undefined {
 
 function extractPrice(text: string): { min?: number; max?: number; currency?: string } {
   const result: { min?: number; max?: number; currency?: string } = {};
+  const lower = text.toLowerCase();
 
   // Currency detection (check USD before INR to avoid 'usd' matching 'rupee' pattern)
-  if (text.includes('dollar') || text.includes('$') || text.includes('usd')) {
+  if (lower.includes('dollar') || text.includes('$') || lower.includes('usd')) {
     result.currency = 'USD';
-  } else if (text.includes('euro') || text.includes('€') || text.includes('eur')) {
+  } else if (lower.includes('euro') || text.includes('€') || lower.includes('eur')) {
     result.currency = 'EUR';
-  } else if (text.includes('rupee') || text.includes('rupaye') || text.includes('₹') || text.includes('rs')) {
+  } else if (lower.includes('rupee') || lower.includes('rupaye') || text.includes('₹') || lower.includes('rs')) {
     result.currency = 'INR';
   }
 
   // Price patterns
-  const underPattern = /(?:under|below|less than|cheaper than|within|max|upto|up to|se kam|menos de)\s*(?:₹|rs\.?\s*|inr\s*)?(\d[\d,]*)/i;
-  const overPattern = /(?:over|above|more than|at least|min|minimum|se zyada|más de)\s*(?:₹|rs\.?\s*|inr\s*)?(\d[\d,]*)/i;
-  const rangePattern = /(?:between|₹|rs\.?\s*|inr\s*)?(\d[\d,]*)\s*(?:to|-|–|and)\s*(?:₹|rs\.?\s*|inr\s*)?(\d[\d,]*)/i;
-  const budgetPattern = /(?:budget|set budget|budget for)\s*(?:₹|rs\.?\s*|inr\s*)?(\d[\d,]*)/i;
+  const currencyPrefix = '(?:₹|\\$|€|rs\\.?\\s*|inr\\s*|usd\\s*|eur\\s*)?';
+  const underPattern = new RegExp(`(?:under|below|less than|cheaper than|within|max|upto|up to|se kam|menos de)\\s*${currencyPrefix}(\\d[\\d,]*)`, 'i');
+  const overPattern = new RegExp(`(?:over|above|more than|at least|min|minimum|se zyada|más de)\\s*${currencyPrefix}(\\d[\\d,]*)`, 'i');
+  const rangePattern = new RegExp(`(?:between|entre)?\\s*${currencyPrefix}(\\d[\\d,]*)\\s*(?:to|-|–|and|y)\\s*${currencyPrefix}(\\d[\\d,]*)`, 'i');
+  const budgetPattern = new RegExp(`(?:budget|set budget|budget for)\\s*${currencyPrefix}(\\d[\\d,]*)`, 'i');
 
   let match;
 
@@ -193,14 +202,14 @@ function extractColor(text: string): string | undefined {
   // Check multi-word colors first (they are more specific)
   const multiWordColors = colorWords.filter(c => c.includes(' '));
   for (const color of multiWordColors) {
-    if (lower.includes(color)) {
+    if (containsTerm(lower, color)) {
       return color.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
   }
   // Then check single-word colors
   const singleWordColors = colorWords.filter(c => !c.includes(' '));
   for (const color of singleWordColors) {
-    if (lower.includes(color)) {
+    if (containsTerm(lower, color)) {
       return color.charAt(0).toUpperCase() + color.slice(1);
     }
   }
@@ -215,21 +224,23 @@ function extractSize(text: string): string | undefined {
   // Check multi-word sizes first (more specific)
   const multiWordSizes = sizeWords.filter(s => s.includes(' '));
   for (const size of multiWordSizes) {
-    if (lower.includes(size)) {
+    if (containsTerm(lower, size)) {
       return size.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
   }
   // Check for explicit size words like 'medium', 'large', 'small' (before single-letter sizes)
   const explicitSizes = ['medium', 'large', 'small', 'extra small', 'extra large', 'free size', 'one size', 'petite', 'regular', 'tall', 'plus size'];
   for (const size of explicitSizes) {
-    if (lower.includes(size)) {
+    if (containsTerm(lower, size)) {
       return size.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
   }
   // Then check single-letter sizes
   const singleLetterSizes = ['xxs', 'xs', 's', 'm', 'l', 'xl', 'xxl', 'xxxl'];
   for (const size of singleLetterSizes) {
-    if (lower.includes(size)) {
+    // A bare size must be a complete token. Substring matching caused words such
+    // as "bananas" and "Samsung" to be interpreted as size S.
+    if (new RegExp(`\\b${size}\\b`, 'i').test(lower)) {
       return size.toUpperCase();
     }
   }
@@ -239,7 +250,7 @@ function extractSize(text: string): string | undefined {
 function extractMaterial(text: string): string | undefined {
   const lower = text.toLowerCase();
   for (const mat of materialWords) {
-    if (lower.includes(mat)) {
+    if (containsTerm(lower, mat)) {
       return mat.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
   }
@@ -250,9 +261,16 @@ function extractAttributes(text: string): string[] {
   const lower = text.toLowerCase();
   const found: string[] = [];
   for (const attr of attributeWords) {
-    if (lower.includes(attr)) {
+    if (containsTerm(lower, attr)) {
       found.push(attr);
     }
+  }
+  const translatedAttributes: Record<string, string> = {
+    'orgánico': 'organic', organico: 'organic', vegano: 'vegan',
+    impermeable: 'waterproof', natural: 'natural',
+  };
+  for (const [alias, canonical] of Object.entries(translatedAttributes)) {
+    if (lower.includes(alias) && !found.includes(canonical)) found.push(canonical);
   }
   return found;
 }
@@ -315,7 +333,7 @@ function extractBrand(text: string): string | undefined {
 
   const lower = text.toLowerCase();
   for (const brand of brands) {
-    if (lower.includes(brand)) {
+    if (containsTerm(lower, brand)) {
       return brand.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
   }
@@ -331,15 +349,20 @@ function extractProductName(text: string, intent: CommandIntent): string {
     /\b(?:please|plz|kindly|would you|can you|could you)\b/gi,
     /\b(?:i want to|i need to|i'd like to|i would like to)\b/gi,
     /\b(?:add|put|include|buy|get|purchase)\b/gi,
+    /\b(?:update|change|modify|set|make|adjust|edit)\b/gi,
     /\b(?:remove|delete|take off|drop|eliminate)\b/gi,
     /\b(?:find|search|show|look for|browse|compare|versus|vs)\b/gi,
-    /\b(?:suggest|recommend|what else|alternative|substitute|similar|instead)\b/gi,
+    /\b(?:suggest|recommend|what else|alternatives?|substitutes?|similar(?: products?)?|instead)\b/gi,
     /\b(?:to my list|on my list|from my list|my list)\b/gi,
     /\b(?:to|from|off)\b/gi,
     /\b(?:the|some|few|couple of)\b/gi,
     /\b(?:i want|i need|i'd like|i would like)\b/gi,
     /\b(?:that|this|those|these)\b/gi,
     /\b(?:for me|for my|for a|for an)\b/gi,
+    // Hindi (Roman script) and Spanish command/filler phrases.
+    /\b(?:jodo|daalo|rakhna|hatado|nikaalo|badlo|dusra|khojo|dhundho|dikhao)\b/gi,
+    /\b(?:añadir|agregar|poner|quitar|borrar|eliminar|cambiar|modificar|buscar|encontrar|mostrar|comparar|sugerir|recomendar)\b/gi,
+    /\b(?:mujhe|meri|list mein|list me|por favor|quiero|necesito|a mi lista|de mi lista)\b/gi,
   ];
 
   for (const pattern of removePatterns) {
@@ -350,11 +373,20 @@ function extractProductName(text: string, intent: CommandIntent): string {
   cleaned = cleaned.replace(/\b(?:a|an)\b/gi, ' ');
 
   // Remove extracted attributes from the name
-  const pricePattern = /(?:under|below|less than|cheaper than|within|max|upto|up to|over|above|more than|at least|budget|set budget|between)\s*(?:₹|rs\.?\s*|inr\s*)?[\d,]+/gi;
+  const pricePattern = /(?:under|below|less than|cheaper than|within|max|upto|up to|over|above|more than|at least|budget|set budget|between|menos de|más de)\s*(?:₹|\$|€|rs\.?\s*|inr\s*|usd\s*|eur\s*)?[\d,]+/gi;
   cleaned = cleaned.replace(pricePattern, ' ');
 
-  const numberPattern = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s*(?:pieces?|pairs?|packs?|boxes?|bottles?|bags?|sets?|dozen|kg|g|ml|l)?/gi;
+  // Remove quantities together with their unit and the optional connector in
+  // phrases such as "2 bottles of water" or "dos botellas de agua".
+  const numberPattern = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|ek|do|teen|chaar|paanch|chhe|saat|aath|nau|das|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|\d+)\s*(?:pieces?|pairs?|packs?|boxes?|bottles?|bags?|sets?|dozen|kg|g|ml|l|botellas?|paquetes?)?\s*(?:of|de)?\b/gi;
   cleaned = cleaned.replace(numberPattern, ' ');
+
+  // Remove the property portion of update commands while keeping the item.
+  if (intent === 'update_item') {
+    cleaned = cleaned
+      .replace(/\b(?:quantity|qty|amount|count)\s*(?:to|as)?\s*\d*\b/gi, ' ')
+      .replace(/\b(?:size|color|colour|brand)\s*(?:to|as)?\s*[\w-]*\b/gi, ' ');
+  }
 
   // Clean up
   cleaned = cleaned
@@ -363,6 +395,19 @@ function extractProductName(text: string, intent: CommandIntent): string {
     .replace(/[^\w\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+  const productTranslations: Record<string, string> = {
+    'pasta de dientes': 'toothpaste', manzanas: 'apples', manzana: 'apple',
+    plátanos: 'bananas', platanos: 'bananas', plátano: 'banana', platano: 'banana',
+    leche: 'milk', pan: 'bread', agua: 'water', arroz: 'rice', café: 'coffee', cafe: 'coffee',
+    'orgánico': 'organic', organico: 'organic',
+    doodh: 'milk', seb: 'apples', kela: 'bananas', kele: 'bananas',
+    pani: 'water', paani: 'water', chawal: 'rice',
+  };
+  for (const [translated, canonical] of Object.entries(productTranslations).sort(([a], [b]) => b.length - a.length)) {
+    const escaped = translated.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    cleaned = cleaned.replace(new RegExp(`(^|\\s)${escaped}(?=\\s|$)`, 'gi'), (_match, prefix: string) => `${prefix}${canonical}`);
+  }
 
   // If empty, return original
   if (!cleaned || cleaned.length < 2) {
@@ -374,6 +419,26 @@ function extractProductName(text: string, intent: CommandIntent): string {
 
 function detectIntent(text: string): CommandIntent {
   const lower = text.toLowerCase().trim();
+
+  // Match translated action verbs before the English-only rules below. Sort by
+  // length so phrases such as "mi lista" win over the shorter "lista" alias.
+  const translatedAliasNames = new Set([
+      'jodo', 'daalo', 'rakhna', 'hatado', 'nikaalo', 'badlo', 'dusra',
+      'khojo', 'dhundho', 'dikhao', 'agregar', 'poner', 'quitar', 'borrar',
+      'eliminar', 'cambiar', 'modificar', 'buscar', 'encontrar', 'mostrar',
+      'comparar', 'alternativa', 'sustituto', 'sugerir', 'recomendar',
+      'comprado', 'compré', 'ayuda', 'añadir',
+    ]);
+  const translatedAliases = Object.entries(intentAliases)
+    .filter(([alias]) => translatedAliasNames.has(alias))
+    .sort(([a], [b]) => b.length - a.length);
+
+  for (const [alias, intent] of translatedAliases) {
+    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`, 'i').test(lower)) {
+      return intent;
+    }
+  }
 
   // Check for help
   if (/\b(help|assist|guide|how do i|how to|what can you do|commands)\b/i.test(lower)) {
@@ -427,6 +492,10 @@ function detectIntent(text: string): CommandIntent {
     }
   }
 
+  if (/\b(mi lista|lista de compras)\b/i.test(lower)) {
+    return 'read_list';
+  }
+
   // Check for search
   if (/\b(find|search|show|look for|browse|display|where|which)\b/i.test(lower)) {
     return 'search_products';
@@ -472,15 +541,16 @@ export function parseCommand(text: string): ParsedCommand {
 
   let quantity: number | undefined;
   let unit: string | undefined;
-  let productName: string | undefined;
 
   // Extract quantity
   const qtyPatterns = [
-    /(\d+)\s*(pieces?|pairs?|packs?|boxes?|bottles?|bags?|sets?|dozen|kg|g|ml|l|kilos?|grams?|litres?|liters?)\b/i,
-    /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter)\s*(pieces?|pairs?|packs?|boxes?|bottles?|bags?|sets?|dozen|kg|g|ml|l)?\b/i,
+    /(\d+)\s*(pieces?|pairs?|packs?|boxes?|bottles?|bags?|sets?|dozen|kg|g|ml|l|kilos?|grams?|litres?|liters?|botellas?|paquetes?)\b/i,
+    /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|half|quarter|ek|do|teen|chaar|paanch|chhe|saat|aath|nau|das|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez)\s*(pieces?|pairs?|packs?|boxes?|bottles?|bags?|sets?|dozen|kg|g|ml|l|botellas?|paquetes?)?\b/i,
     /\b(a|an)\s+dozen\b/i,
     // Also match '3 t-shirts' pattern (number followed by word with hyphen)
     /(\d+)\s+\w+/i,
+    // Bare number used by update commands: "make milk quantity 3".
+    /\b(\d+)\b/i,
   ];
 
   for (const pattern of qtyPatterns) {
@@ -513,7 +583,7 @@ export function parseCommand(text: string): ParsedCommand {
   }
 
   // Extract product name
-  productName = extractProductName(text, intent);
+  const productName = extractProductName(text, intent);
 
   // Calculate confidence
   let confidence = 0.5;
@@ -539,6 +609,40 @@ export function parseCommand(text: string): ParsedCommand {
     rawText: text,
     confidence: Math.min(confidence, 1),
   };
+}
+
+/**
+ * Parse a simple multi-item add command ("add milk and bread"). Attribute-rich
+ * commands stay as one item so phrases such as "black and white shirt" are not
+ * split accidentally.
+ */
+export function parseCommands(text: string): ParsedCommand[] {
+  const command = parseCommand(text);
+  if (
+    command.intent !== 'add_item' ||
+    !command.productName ||
+    command.color ||
+    command.size ||
+    command.brand ||
+    command.material
+  ) {
+    return [command];
+  }
+
+  const names = command.productName
+    .split(/\s*(?:,|\band\b|\baur\b|\by\b)\s*/i)
+    .map(name => name.trim())
+    .filter(name => name.length > 1);
+
+  if (names.length < 2) return [command];
+
+  return names.map(productName => ({
+    ...command,
+    productName,
+    quantity: 1,
+    unit: 'piece',
+    rawText: text,
+  }));
 }
 
 // ============================================================

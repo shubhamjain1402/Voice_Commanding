@@ -1,10 +1,10 @@
-import { Suggestion, Product, ShoppingListItem, PurchaseHistory, UserPreferences } from '../types';
+import { Suggestion, ShoppingListItem, PurchaseHistory, UserPreferences } from '../types';
 import { productCatalog } from '../data/productCatalog';
-import { getCurrentSeasonalRecommendations, SeasonalRecommendation } from '../data/seasonalRecommendations';
+import { getCurrentSeasonalRecommendations } from '../data/seasonalRecommendations';
 
-let suggestionIdCounter = 0;
-function generateSuggestionId(): string {
-  return `sug-${Date.now()}-${++suggestionIdCounter}`;
+function generateSuggestionId(type: Suggestion['type'], key: string): string {
+  const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `sug-${type}-${normalizedKey}`;
 }
 
 // ============================================================
@@ -40,7 +40,7 @@ export function getHistoryBasedSuggestions(
     );
 
     suggestions.push({
-      id: generateSuggestionId(),
+      id: generateSuggestionId('history', product?.id || name),
       type: 'history',
       productId: product?.id,
       productName: product?.name || name,
@@ -101,7 +101,7 @@ export function getReorderSuggestions(
 
       const daysSince = Math.floor(timeSinceLastPurchase / (1000 * 60 * 60 * 24));
       suggestions.push({
-        id: generateSuggestionId(),
+        id: generateSuggestionId('reorder', product?.id || name),
         type: 'reorder',
         productId: product?.id,
         productName: product?.name || name,
@@ -141,7 +141,7 @@ export function getSeasonalSuggestions(
     );
 
     suggestions.push({
-      id: generateSuggestionId(),
+      id: generateSuggestionId('seasonal', product?.id || rec.productName),
       type: 'seasonal',
       productId: product?.id,
       productName: rec.productName,
@@ -169,17 +169,23 @@ export function getSubstituteSuggestions(
   const lowerName = productName.toLowerCase();
 
   // Find the product in catalog
-  const product = productCatalog.find(p =>
-    p.name.toLowerCase().includes(lowerName) ||
-    lowerName.includes(p.name.toLowerCase())
-  );
+  const searchTerms = lowerName.split(/\s+/).filter(term => term.length > 1);
+  const product = productCatalog.find(candidate => {
+    const searchable = [
+      candidate.name,
+      candidate.brand,
+      candidate.subcategory,
+      ...(candidate.tags || []),
+    ].join(' ').toLowerCase();
+    return searchTerms.length > 0 && searchTerms.every(term => searchable.includes(term));
+  });
 
   if (product && product.substituteProductIds) {
     for (const subId of product.substituteProductIds.slice(0, limit)) {
       const subProduct = productCatalog.find(p => p.id === subId);
       if (subProduct) {
         suggestions.push({
-          id: generateSuggestionId(),
+          id: generateSuggestionId('substitute', `${product.id}-${subProduct.id}`),
           type: 'substitute',
           productId: subProduct.id,
           productName: subProduct.name,
@@ -255,7 +261,7 @@ export function getPreferenceBasedSuggestions(
     }
 
     suggestions.push({
-      id: generateSuggestionId(),
+      id: generateSuggestionId('preference', product.id),
       type: 'preference',
       productId: product.id,
       productName: product.name,

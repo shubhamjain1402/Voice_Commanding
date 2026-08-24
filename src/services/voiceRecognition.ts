@@ -6,6 +6,47 @@ export interface VoiceRecognitionCallbacks {
   onPermissionDenied: () => void;
 }
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  0: SpeechRecognitionAlternativeLike;
+  isFinal: boolean;
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
+interface BrowserSpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  }
+}
+
 export interface VoiceRecognitionService {
   start: (lang?: string) => void;
   stop: () => void;
@@ -15,7 +56,7 @@ export interface VoiceRecognitionService {
 }
 
 class WebSpeechRecognition implements VoiceRecognitionService {
-  private recognition: any = null;
+  private recognition: BrowserSpeechRecognition | null = null;
   private isCurrentlyListening = false;
   private callbacks: VoiceRecognitionCallbacks;
   private lang: string = 'en-US';
@@ -26,7 +67,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
   }
 
   private initRecognition() {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
       return;
     }
@@ -42,7 +83,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
       this.callbacks.onStart();
     };
 
-    this.recognition.onresult = (event: any) => {
+    this.recognition.onresult = (event: SpeechRecognitionEventLike) => {
       let interimTranscript = '';
       let finalTranscript = '';
 
@@ -62,7 +103,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
       }
     };
 
-    this.recognition.onerror = (event: any) => {
+    this.recognition.onerror = (event: SpeechRecognitionErrorEventLike) => {
       this.isCurrentlyListening = false;
 
       switch (event.error) {
@@ -115,7 +156,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
 
     try {
       this.recognition.start();
-    } catch (e) {
+    } catch {
       // Already started or other error
       this.callbacks.onError('Failed to start speech recognition. Please try again.');
     }
@@ -125,7 +166,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
     if (this.recognition && this.isCurrentlyListening) {
       try {
         this.recognition.stop();
-      } catch (e) {
+      } catch {
         // Ignore errors on stop
       }
     }
@@ -135,7 +176,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
     if (this.recognition) {
       try {
         this.recognition.abort();
-      } catch (e) {
+      } catch {
         // Ignore errors on abort
       }
       this.isCurrentlyListening = false;
@@ -143,7 +184,7 @@ class WebSpeechRecognition implements VoiceRecognitionService {
   }
 
   isSupported(): boolean {
-    return !!(window as any).SpeechRecognition || !!(window as any).webkitSpeechRecognition;
+    return !!window.SpeechRecognition || !!window.webkitSpeechRecognition;
   }
 
   isListening(): boolean {
@@ -161,7 +202,7 @@ export function setSpeechEnabled(enabled: boolean) {
 }
 
 export function speak(text: string) {
-  if (!speechEnabled || !window.speechSynthesis) return;
+  if (!speechEnabled || !window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') return;
 
   // Cancel any ongoing speech
   window.speechSynthesis.cancel();
@@ -188,5 +229,5 @@ export function createVoiceRecognition(callbacks: VoiceRecognitionCallbacks): Vo
 }
 
 export function isSpeechRecognitionSupported(): boolean {
-  return !!(window as any).SpeechRecognition || !!(window as any).webkitSpeechRecognition;
+  return !!window.SpeechRecognition || !!window.webkitSpeechRecognition;
 }

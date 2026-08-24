@@ -1,34 +1,9 @@
-# Architecture Approach
+# Implementation Approach
 
-ShopVoice uses a modular, service-oriented architecture with clear separation of concerns.
+ShopVoice is a mobile-first React and TypeScript application with Zustand for state and a repository abstraction over browser localStorage. Voice input uses the Web Speech API with typed-command fallback, visible transcripts, permission errors, and optional spoken confirmations.
 
-**Core Architecture:**
-- **React 18 + TypeScript + Vite** for fast, type-safe development
-- **Zustand** for lightweight, persistent state management
-- **Repository Pattern** for storage abstraction (localStorage/Firebase interchangeable)
+A deterministic NLP layer converts English, Hindi (Roman script), and Spanish phrases into structured intents, quantities, units, product attributes, brands, and price limits. Commands are routed to list, search, history, recommendation, or substitute actions. Products are automatically categorized using weighted keyword matching.
 
-**Voice-First Design:**
-- Web Speech API integration with graceful degradation
-- Deterministic NLP parser converts natural language to structured commands
-- Modular parser allows future LLM/API enhancement
+Smart suggestions combine stable history-based reorder signals, seasonal data, user preferences, and catalog-linked substitutes. The demo catalog and fixed currency conversions are isolated behind services so live commerce APIs can replace them without changing the UI.
 
-**Data Flow:**
-1. Voice/Text input → Command Parser → Intent + Extracted Data
-2. Intent Router → appropriate handler (add/remove/search/update)
-3. State Update → UI Re-render + Optional Speech Feedback
-
-**Key Design Decisions:**
-- Mock catalog with 65+ products structured for real API replacement
-- Category system uses keyword matching with priority scoring
-- Suggestions engine combines history, seasonal, and preference signals
-- All UI components are reusable and accessible
-
-**Staging Strategy:**
-1. Local development with localStorage
-2. Firebase integration when configured
-3. Firebase Hosting deployment ready
-
-**Testing:**
-- Unit tests for parser, search, categorization
-- Component tests for critical UI interactions
-- All tests use Vitest + React Testing Library
+The interface uses responsive, accessible controls, confirmation dialogs, loading states, notifications, and a top-level error boundary. Unit and integration tests cover parser regressions, search, categorization, recommendations, and critical browser flows. GitHub Actions blocks deployment unless lint, tests, and the production build pass, then publishes the static application to GitHub Pages. Firebase Hosting configuration is included as an alternative deployment target.

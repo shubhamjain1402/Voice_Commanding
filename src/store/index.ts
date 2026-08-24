@@ -11,12 +11,22 @@ import {
   VoiceState,
   ProductCategory,
   ComparisonItem,
+  UndoEntry,
 } from '../types';
 import { createStorageRepository } from '../services/storage/StorageRepository';
 import { productCatalog } from '../data/productCatalog';
-import { getAllSuggestions } from '../services/suggestions';
+import { getAllSuggestions, getSubstituteSuggestions } from '../services/suggestions';
 
 const storage = createStorageRepository();
+
+function normalizeLookupName(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\b(?:the|my|item|quantity|qty|amount|size|color|colour|brand)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
 // ============================================================
 // Shopping List Store
@@ -24,7 +34,7 @@ const storage = createStorageRepository();
 interface ShoppingListState {
   items: ShoppingListItem[];
   purchaseHistory: PurchaseHistory[];
-  undoStack: any[];
+  undoStack: UndoEntry[];
   isLoading: boolean;
 
   loadItems: () => Promise<void>;
@@ -176,9 +186,20 @@ export const useShoppingListStore = create<ShoppingListState>((set, get) => ({
   },
 
   getItemByName: (name) => {
-    return get().items.find(
-      i => i.normalizedName.toLowerCase() === name.toLowerCase()
-    );
+    const target = normalizeLookupName(name);
+    if (!target) return undefined;
+
+    const items = get().items;
+    const exact = items.find(item => normalizeLookupName(item.normalizedName) === target);
+    if (exact) return exact;
+
+    const matches = items.filter(item => {
+      const itemName = normalizeLookupName(item.normalizedName);
+      return itemName.includes(target) || target.includes(itemName);
+    });
+
+    // Avoid silently modifying the wrong item when a partial phrase is ambiguous.
+    return matches.length === 1 ? matches[0] : undefined;
   },
 }));
 
@@ -333,7 +354,7 @@ export const useSearchStore = create<SearchState>((set, get) => ({
           ...Object.values(product.specifications || {}),
         ].join(' ').toLowerCase();
 
-        return words.some(word => searchable.includes(word));
+        return words.every(word => searchable.includes(word));
       });
     }
 
@@ -360,14 +381,14 @@ export const useSearchStore = create<SearchState>((set, get) => ({
     if (filters.color) {
       const colorLower = filters.color.toLowerCase();
       results = results.filter(p =>
-        p.colors?.some(c => c.toLowerCase().includes(colorLower))
+        p.colors?.some(c => c.toLowerCase() === colorLower)
       );
     }
 
     if (filters.size) {
       const sizeLower = filters.size.toLowerCase();
       results = results.filter(p =>
-        p.size?.some(s => s.toLowerCase().includes(sizeLower))
+        p.size?.some(s => s.toLowerCase() === sizeLower)
       );
     }
 
@@ -483,6 +504,7 @@ interface SuggestionsState {
   isLoading: boolean;
 
   loadSuggestions: () => Promise<void>;
+  loadSubstituteSuggestions: (productName: string) => Promise<number>;
   dismissSuggestion: (id: string) => Promise<void>;
 }
 
@@ -516,6 +538,16 @@ export const useSuggestionsStore = create<SuggestionsState>((set, get) => ({
     const suggestions = getAllSuggestions(history, items, preferences, dismissedIds);
 
     set({ suggestions, dismissedIds, isLoading: false });
+  },
+
+  loadSubstituteSuggestions: async (productName) => {
+    set({ isLoading: true });
+    const dismissedIdsList = await storage.getDismissedSuggestions();
+    const dismissedIds = new Set(dismissedIdsList);
+    const suggestions = getSubstituteSuggestions(productName)
+      .filter(suggestion => !dismissedIds.has(suggestion.id));
+    set({ suggestions, dismissedIds, isLoading: false });
+    return suggestions.length;
   },
 
   dismissSuggestion: async (id) => {

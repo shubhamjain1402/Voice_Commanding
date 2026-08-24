@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getAllSuggestions, getHistoryBasedSuggestions, getSeasonalSuggestions } from '../services/suggestions';
+import { getAllSuggestions, getHistoryBasedSuggestions, getSeasonalSuggestions, getSubstituteSuggestions } from '../services/suggestions';
 import { ShoppingListItem, PurchaseHistory, UserPreferences } from '../types';
 
 const mockPreferences: UserPreferences = {
@@ -71,6 +71,14 @@ describe('Suggestions', () => {
     });
   });
 
+  describe('getSubstituteSuggestions', () => {
+    it('finds alternatives from natural product descriptions', () => {
+      const suggestions = getSubstituteSuggestions('Nike shoes');
+      expect(suggestions.length).toBeGreaterThan(0);
+      expect(suggestions.every(suggestion => suggestion.type === 'substitute')).toBe(true);
+    });
+  });
+
   describe('getAllSuggestions', () => {
     it('combines different suggestion types', () => {
       const dismissedIds = new Set<string>();
@@ -88,6 +96,12 @@ describe('Suggestions', () => {
         const filtered = getAllSuggestions(mockHistory, [], mockPreferences, dismissedIds, 10);
         expect(filtered.find(s => s.id === allSuggestions[0].id)).toBeUndefined();
       }
+    });
+
+    it('uses stable IDs so dismissed suggestions stay dismissed after refresh', () => {
+      const first = getAllSuggestions(mockHistory, [], mockPreferences, new Set(), 10);
+      const second = getAllSuggestions(mockHistory, [], mockPreferences, new Set(), 10);
+      expect(second.map(suggestion => suggestion.id)).toEqual(first.map(suggestion => suggestion.id));
     });
 
     it('removes duplicate suggestions', () => {

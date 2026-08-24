@@ -1,19 +1,18 @@
 import React from 'react';
-import { Settings, Globe, Volume2, DollarSign, Tag, Trash2, Info, Shield } from 'lucide-react';
+import { Settings, Volume2, DollarSign, Tag, Trash2, Info, Shield } from 'lucide-react';
 import { useSettingsStore, useUIStore } from '../store';
-import { ProductCategory } from '../types';
-import { getAllCategories } from '../lib/categorization';
+import { createStorageRepository } from '../services/storage/StorageRepository';
+
+const storage = createStorageRepository();
 
 export function SettingsPage() {
   const settings = useSettingsStore();
   const showConfirm = useUIStore(s => s.showConfirm);
   const addToast = useUIStore(s => s.addToast);
 
-  const categories = getAllCategories();
-
   const handleResetData = () => {
     showConfirm(async () => {
-      localStorage.clear();
+      await storage.clearAll();
       addToast('All data has been reset', 'success');
       window.location.reload();
     });

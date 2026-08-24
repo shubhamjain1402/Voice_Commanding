@@ -1,239 +1,99 @@
-# 🛒 ShopVoice - Voice Command Shopping Assistant
+# ShopVoice
 
-A production-quality, voice-powered shopping assistant for general-purpose shopping across all product categories.
+A mobile-first voice shopping assistant built with React, TypeScript, Zustand, and the browser Web Speech API.
 
-## 🌟 Features
+**Live application:** [https://shubhamjain1402.github.io/Voice_Commanding/](https://shubhamjain1402.github.io/Voice_Commanding/)
 
-- **Voice-First Experience**: Speak naturally to add, remove, search, and manage shopping items
-- **Universal Shopping**: Supports groceries, clothing, electronics, home items, books, beauty products, pet supplies, sports equipment, and more
-- **Multi-Language Voice**: English (US), Hindi (India), and Spanish (Spain)
-- **Smart NLP Parser**: Understands natural commands like "Add two black t-shirts in medium"
-- **Product Search**: Search 65+ demo products with filters for brand, price, color, size, and attributes
-- **Smart Recommendations**: History-based, seasonal, substitute, and preference-driven suggestions
-- **Product Comparison**: Compare up to 3 products side-by-side
-- **Persistent Data**: Uses localStorage by default, Firebase when configured
-- **Mobile-First UI**: Clean, modern design optimized for mobile devices
-- **Accessible**: Fully keyboard accessible with proper ARIA labels
+**Source:** [github.com/shubhamjain1402/Voice_Commanding](https://github.com/shubhamjain1402/Voice_Commanding)
 
-## 🎤 Supported Voice Commands
+## What it demonstrates
 
-| Command | Example |
-|---------|---------|
-| Add item | "Add milk to my list" |
-| Add with attributes | "Add two black t-shirts in medium" |
-| Remove item | "Remove headphones" |
-| Update item | "Change shoe size to 9" |
-| Search products | "Find Samsung phone under 30000" |
-| Mark purchased | "Mark white shirt as purchased" |
-| Show list | "What's on my shopping list?" |
-| Get suggestions | "Suggest alternatives to Nike shoes" |
-| Clear purchased | "Clear completed items" |
-| Undo | "Undo last action" |
-| Help | "Help" |
+- Natural voice or typed commands for adding, removing, updating, completing, and reading list items
+- English, Hindi (Roman script), and Spanish command recognition with common product translation
+- Quantity and unit parsing, including commands such as “Add 2 bottles of water”
+- Automatic categorization across groceries, fashion, electronics, home, health, and other categories
+- Catalog search by product, brand, price, color, size, attributes, and specifications
+- History, reorder, seasonal, preference, and substitute recommendations
+- Product details and comparison for up to three catalog items
+- Local persistence, undo, explicit loading/error states, and spoken confirmations
+- Responsive mobile UI with keyboard-accessible controls
 
-## 🛠️ Tech Stack
+The product catalog and currency conversion rates are deterministic demo data. They are intentionally isolated behind services so a production commerce API can replace them.
 
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS
-- **State Management**: Zustand with persistence middleware
-- **Voice**: Web Speech API (browser-native)
-- **Icons**: Lucide React
-- **Testing**: Vitest, React Testing Library
-- **Backend**: Firebase Auth, Firestore (optional)
-- **Deployment**: Firebase Hosting
+## Supported commands
 
-## 📁 Architecture
+| Action | Examples |
+| --- | --- |
+| Add | “Add milk”, “I need apples”, “Add 2 bottles of water” |
+| Add several | “Add milk and bread” |
+| Remove | “Remove milk from my list” |
+| Update | “Make the milk quantity 3”, “Change shoe size to 9” |
+| Complete | “Mark milk as purchased” |
+| Search | “Find Samsung phone”, “Find toothpaste under $5” |
+| Alternatives | “Suggest alternatives to Nike shoes” |
+| Recommendations | “What else should I buy?” |
+| List controls | “Show my list”, “Clear purchased”, “Undo” |
+| Spanish | “Agregar dos manzanas”, “Buscar café orgánico” |
+| Hindi | “Mujhe do seb jodo”, “Doodh hatado” |
 
-```
-src/
-├── components/          # Reusable UI components
-│   ├── VoiceCommandCard.tsx
-│   ├── ShoppingList.tsx
-│   ├── ShoppingListItem.tsx
-│   ├── ProductCard.tsx
-│   ├── SuggestionCard.tsx
-│   ├── ItemEditDialog.tsx
-│   ├── CompareProductsView.tsx
-│   ├── ProductDetailsModal.tsx
-│   ├── Toast.tsx
-│   ├── ConfirmDialog.tsx
-│   └── EmptyState.tsx
-├── pages/               # Page views
-│   ├── HomePage.tsx
-│   ├── SearchPage.tsx
-│   ├── SuggestionsPage.tsx
-│   ├── HistoryPage.tsx
-│   └── SettingsPage.tsx
-├── store/               # Zustand stores
-│   └── index.ts
-├── lib/                 # Utilities
-│   ├── commandParser.ts
-│   └── categorization.ts
-├── services/            # Business logic
-│   ├── voiceRecognition.ts
-│   ├── productSearch.ts
-│   ├── suggestions.ts
-│   └── storage/
-│       └── StorageRepository.ts
-├── data/                # Mock data
-│   ├── productCatalog.ts
-│   ├── substitutes.ts
-│   └── seasonalRecommendations.ts
-└── types/               # TypeScript types
-    └── index.ts
-```
+## Run locally
 
-## 🚀 Local Development
-
-### Prerequisites
-- Node.js 18+ and npm
-- Modern browser with Web Speech API support (Chrome, Edge, Safari)
-
-### Setup
+Requirements: Node.js 20+ and npm.
 
 ```bash
-# Clone the repository
-git clone <repository-url>
-cd voice-shopping-assistant
-
-# Install dependencies
-npm install
-
-# Start development server
+git clone https://github.com/shubhamjain1402/Voice_Commanding.git
+cd Voice_Commanding
+npm ci
 npm run dev
 ```
 
-The app will be available at `http://localhost:5173`
+Open `http://localhost:5173`. Voice recognition needs a supported browser, microphone permission, a secure context when deployed, and may require network access depending on the browser.
 
-### Environment Variables
-
-Create a `.env` file based on `.env.example`:
+## Quality checks
 
 ```bash
-cp .env.example .env
-```
-
-For local development without Firebase, the app uses localStorage automatically.
-
-## 🔥 Firebase Setup (Optional)
-
-### 1. Create Firebase Project
-
-1. Go to [Firebase Console](https://console.firebase.google.com)
-2. Click "Add project" and follow the setup wizard
-3. Enable Authentication (Anonymous + Google sign-in)
-4. Create a Firestore database
-
-### 2. Configure Environment Variables
-
-Add your Firebase config to `.env`:
-
-```env
-VITE_FIREBASE_API_KEY=your-api-key
-VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your-project-id
-VITE_FIREBASE_STORAGE_BUCKET=your-project.appspot.com
-VITE_FIREBASE_MESSAGING_SENDER_ID=your-sender-id
-VITE_FIREBASE_APP_ID=your-app-id
-```
-
-### 3. Firebase Hosting Deployment
-
-```bash
-# Login to Firebase
-firebase login
-
-# Add your project
-firebase use --add
-
-# Deploy
-npm run build
-firebase deploy
-```
-
-## 🧪 Testing
-
-```bash
-# Run all tests
+npm run lint
 npm run test
-
-# Run tests in watch mode
-npm run test:watch
+npm run build
+# or all three
+npm run check
 ```
 
-### Test Coverage
+Tests cover parser regressions, multilingual commands, categorization, catalog filtering, recommendation logic, currency limits, and critical UI flows.
 
-Tests cover:
-- Command parsing (add, remove, update, search commands)
-- Quantity extraction (numbers, words, units)
-- Color, size, brand, and price extraction
-- Category mapping
-- Product filtering and sorting
-- Suggestion scoring
-- UI interactions (adding, editing, removing items)
+## Architecture
 
-## 📦 Build
+```text
+src/
+  components/   reusable UI, dialogs, cards, and error boundary
+  data/         replaceable demo product and seasonal datasets
+  lib/          deterministic NLP parsing and categorization
+  pages/        list, search, suggestions, history, and settings
+  services/     speech, search, recommendations, and persistence
+  store/        Zustand application state and actions
+  test/         unit and integration tests
+```
+
+Shopping data stays in browser localStorage. Raw audio is not stored by ShopVoice; recognition is delegated to the browser’s speech service, whose processing and retention behavior is governed by that browser/provider.
+
+## Deployment
+
+Every push to `main` runs lint, tests, and a production build before deploying `dist` to GitHub Pages through [the deployment workflow](.github/workflows/deploy.yml).
+
+The repository also includes `firebase.json` for optional Firebase Hosting:
 
 ```bash
-# Build for production
 npm run build
-
-# Preview production build
-npm run preview
+npx firebase-tools login
+npx firebase-tools use --add
+npx firebase-tools deploy --only hosting
 ```
 
-## 🌐 Browser Support
+## Limitations and next production steps
 
-Voice recognition requires:
-- Google Chrome (desktop & Android)
-- Microsoft Edge
-- Safari 14.1+ (macOS, iOS)
-- **Not supported**: Firefox, older browsers
+- Web Speech API support varies by browser; typed commands remain available as fallback.
+- Catalog, availability, prices, promotions, and exchange rates are demo data—not live commerce data.
+- Multi-device sync and authentication are intentionally outside this client-only demonstration.
+- A real deployment should add observability, privacy/legal review, live catalog APIs, and end-to-end tests on physical mobile devices.
 
-**Note**: Voice recognition requires microphone permission and internet connection.
-
-## 🔒 Privacy
-
-- Voice recognition is processed entirely in your browser using the Web Speech API
-- **No voice recordings are stored** anywhere
-- Only shopping actions, typed commands, and user preferences are saved
-- Data is stored locally in localStorage by default
-- When Firebase is configured, data is synced to your personal Firestore account
-
-## 🎨 Customization
-
-### Adding Products
-
-Edit `src/data/productCatalog.ts` to add new products to the catalog.
-
-### Modifying Categories
-
-Edit the category keywords in `src/lib/categorization.ts` to customize how items are categorized.
-
-### Changing Theme
-
-Modify `tailwind.config.js` to customize colors and theme settings.
-
-## 🔮 Future Improvements
-
-- [ ] Integration with real e-commerce APIs (Amazon, Flipkart)
-- [ ] Barcode/QR code scanning for quick adds
-- [ ] Shared shopping lists with family/friends
-- [ ] Price tracking and alerts
-- [ ] Recipe-based meal planning
-- [ ] Budget tracking and analytics
-- [ ] Offline voice recognition
-- [ ] Custom voice commands
-- [ ] Integration with smart home devices
-- [ ] Multi-currency real-time conversion
-
-## 📄 License
-
-MIT License - see LICENSE file for details
-
-## 🤝 Contributing
-
-Contributions are welcome! Please read our contributing guidelines before submitting PRs.
-
----
-
-Built with ❤️ using React, TypeScript, and Web Speech API
+See [APPROACH.md](APPROACH.md) for the short implementation write-up. Licensed under the [MIT License](LICENSE).

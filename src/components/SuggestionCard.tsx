@@ -6,6 +6,7 @@ import { formatPrice } from '../services/productSearch';
 import { categorizeItem } from '../lib/categorization';
 import { useSuggestionsStore } from '../store';
 import { useSettingsStore } from '../store';
+import { productCatalog } from '../data/productCatalog';
 
 interface Props {
   suggestion: Suggestion;
@@ -17,7 +18,6 @@ export function SuggestionCard({ suggestion }: Props) {
   const dismissSuggestion = useSuggestionsStore(s => s.dismissSuggestion);
   const setShowProductDetails = useUIStore(s => s.setShowProductDetails);
   const currency = useSettingsStore(s => s.currency);
-  const { productCatalog } = require('../data/productCatalog');
 
   const handleAdd = async () => {
     const category = suggestion.category || categorizeItem(suggestion.productName);
@@ -41,7 +41,7 @@ export function SuggestionCard({ suggestion }: Props) {
 
   const handleViewDetails = () => {
     if (suggestion.productId) {
-      const product = productCatalog.find((p: any) => p.id === suggestion.productId);
+      const product = productCatalog.find(product => product.id === suggestion.productId);
       if (product) {
         setShowProductDetails(product);
       }
@@ -64,7 +64,7 @@ export function SuggestionCard({ suggestion }: Props) {
       <div className="mt-3 flex items-center gap-2">
         <button
           onClick={handleAdd}
-          className="flex items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-600 transition-colors"
+          className="flex min-h-10 items-center gap-1.5 rounded-lg bg-primary-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-primary-600"
         >
           <Plus className="h-3.5 w-3.5" />
           Add to List
@@ -72,7 +72,7 @@ export function SuggestionCard({ suggestion }: Props) {
         {suggestion.productId && (
           <button
             onClick={handleViewDetails}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+            className="flex min-h-10 items-center gap-1.5 rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-50"
           >
             View Details
             <ArrowRight className="h-3 w-3" />
@@ -80,7 +80,7 @@ export function SuggestionCard({ suggestion }: Props) {
         )}
         <button
           onClick={handleDismiss}
-          className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-600"
+          className="ml-auto flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200 hover:text-gray-600"
           aria-label="Dismiss suggestion"
         >
           <X className="h-4 w-4" />

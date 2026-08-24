@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { ShoppingBag, Search, Sparkles, Clock, Settings } from 'lucide-react';
-import { useUIStore, useShoppingListStore, useSuggestionsStore, useSettingsStore } from './store';
+import { useUIStore, useShoppingListStore, useSettingsStore } from './store';
 import { ToastContainer } from './components/Toast';
 import { ConfirmDialog } from './components/ConfirmDialog';
 import { ItemEditDialog } from './components/ItemEditDialog';
@@ -10,7 +10,7 @@ import { SearchPage } from './pages/SearchPage';
 import { SuggestionsPage } from './pages/SuggestionsPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { SettingsPage } from './pages/SettingsPage';
-import { speak, setSpeechEnabled } from './services/voiceRecognition';
+import { setSpeechEnabled } from './services/voiceRecognition';
 
 const tabs = [
   { id: 'list' as const, label: 'My List', icon: ShoppingBag },
@@ -54,7 +54,7 @@ export default function App() {
           <div className="flex items-center gap-2">
             {activeItemCount > 0 && (
               <span className="rounded-full bg-primary-100 px-2.5 py-0.5 text-xs font-semibold text-primary-700">
-                {activeItemCount} items
+                {activeItemCount} item{activeItemCount === 1 ? '' : 's'}
               </span>
             )}
             <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
@@ -83,7 +83,7 @@ export default function App() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
+                className={`relative flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
                   isActive
                     ? 'text-primary-600'
                     : 'text-gray-400 hover:text-gray-600'

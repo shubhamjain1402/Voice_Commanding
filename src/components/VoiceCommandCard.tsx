@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { Mic, MicOff, Send, Volume2, VolumeX, Loader2 } from 'lucide-react';
-import { useVoiceStore, useUIStore, useShoppingListStore, useSearchStore, useSettingsStore } from '../store';
-import { parseCommand, getCommandDescription } from '../lib/commandParser';
-import { createVoiceRecognition, speak } from '../services/voiceRecognition';
+import { Mic, MicOff, Send, Loader2 } from 'lucide-react';
+import { useVoiceStore, useUIStore, useShoppingListStore, useSearchStore, useSettingsStore, useSuggestionsStore } from '../store';
+import { parseCommands, getCommandDescription } from '../lib/commandParser';
+import { createVoiceRecognition, speak, VoiceRecognitionService } from '../services/voiceRecognition';
 import { categorizeItem } from '../lib/categorization';
-import { ParsedCommand, CommandIntent } from '../types';
+import { ParsedCommand, ShoppingListItem } from '../types';
+import { toCatalogPrice } from '../services/productSearch';
 
 export function VoiceCommandCard() {
   const [textInput, setTextInput] = useState('');
@@ -12,7 +13,7 @@ export function VoiceCommandCard() {
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const textInputRef = useRef<HTMLInputElement>(null);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<VoiceRecognitionService | null>(null);
 
   const voice = useVoiceStore();
   const ui = useUIStore();
@@ -27,26 +28,10 @@ export function VoiceCommandCard() {
   const undoLastAction = useShoppingListStore(s => s.undoLastAction);
   const updateItem = useShoppingListStore(s => s.updateItem);
   const getItemByName = useShoppingListStore(s => s.getItemByName);
+  const loadSubstituteSuggestions = useSuggestionsStore(s => s.loadSubstituteSuggestions);
+  const setVoiceSupported = useVoiceStore(s => s.setSupported);
 
-  const processCommand = useCallback(async (text: string) => {
-    if (!text.trim()) return;
-
-    setIsProcessing(true);
-    const command = parseCommand(text);
-    setParsedCommand(command);
-
-    // Show confirmation for low confidence or uncertain commands
-    if (command.confidence < 0.7 || command.intent === 'unknown') {
-      setShowConfirmation(true);
-      setIsProcessing(false);
-      return;
-    }
-
-    await executeCommand(command);
-    setIsProcessing(false);
-  }, [list, search, ui, settings]);
-
-  const executeCommand = useCallback(async (command: ParsedCommand) => {
+  const executeCommand = useCallback(async (command: ParsedCommand, source: 'voice' | 'typed' = 'voice') => {
     const addToast = ui.addToast;
 
     switch (command.intent) {
@@ -64,7 +49,7 @@ export function VoiceCommandCard() {
           color: command.color,
           size: command.size,
           specifications: command.specifications,
-          source: 'voice',
+          source,
         });
         addToast(`Added ${command.quantity || 1} ${command.productName} to your list`, 'success');
         if (settings.spokenConfirmations) {
@@ -88,7 +73,7 @@ export function VoiceCommandCard() {
       case 'update_item': {
         const item = getItemByName(command.productName || '');
         if (item) {
-          const updates: any = {};
+          const updates: Partial<ShoppingListItem> = {};
           if (command.quantity) updates.quantity = command.quantity;
           if (command.color) updates.color = command.color;
           if (command.size) updates.size = command.size;
@@ -106,8 +91,8 @@ export function VoiceCommandCard() {
         search.setFilters({
           query: command.productName,
           brand: command.brand,
-          priceMax: command.priceMax,
-          priceMin: command.priceMin,
+          priceMax: toCatalogPrice(command.priceMax, command.currency),
+          priceMin: toCatalogPrice(command.priceMin, command.currency),
           color: command.color,
           size: command.size,
           attributes: command.attributes,
@@ -171,6 +156,16 @@ export function VoiceCommandCard() {
         addToast('Here are some suggestions for you', 'info');
         break;
       }
+      case 'ask_substitutes': {
+        const count = await loadSubstituteSuggestions(command.productName || '');
+        if (count > 0) {
+          ui.setActiveTab('suggestions');
+          addToast(`Found ${count} alternative${count === 1 ? '' : 's'} for ${command.productName}`, 'info');
+        } else {
+          addToast(`No alternatives found for "${command.productName}"`, 'warning');
+        }
+        break;
+      }
       case 'help': {
         addToast('Try commands like: Add milk, Find shoes under 5000, Remove headphones, Show my list', 'info', 5000);
         break;
@@ -179,16 +174,42 @@ export function VoiceCommandCard() {
         addToast('I could not understand the command. Please try again.', 'warning');
       }
     }
-  }, [list, search, ui, settings, addItem, removeItem, markPurchased, restoreItem, clearPurchased, undoLastAction, updateItem, getItemByName]);
+  }, [list, search, ui, settings, addItem, removeItem, markPurchased, restoreItem, clearPurchased, undoLastAction, updateItem, getItemByName, loadSubstituteSuggestions]);
+
+  const processCommand = useCallback(async (text: string, source: 'voice' | 'typed' = 'voice') => {
+    if (!text.trim()) return;
+
+    setIsProcessing(true);
+    try {
+      const commands = parseCommands(text);
+      const command = commands[0];
+      setParsedCommand(command);
+
+      // Show confirmation for low confidence or uncertain commands.
+      if (command.confidence < 0.7 || command.intent === 'unknown') {
+        setShowConfirmation(true);
+        return;
+      }
+
+      for (const parsed of commands) {
+        await executeCommand(parsed, source);
+      }
+    } catch (error) {
+      console.error('Failed to process shopping command', error);
+      ui.addToast('That command could not be completed. Please try again.', 'error');
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [executeCommand, ui]);
 
   // Initialize voice recognition
   useEffect(() => {
     const checkSupport = () => {
-      const supported = !!(window as any).SpeechRecognition || !!(window as any).webkitSpeechRecognition;
-      voice.setSupported(supported);
+      const supported = !!window.SpeechRecognition || !!window.webkitSpeechRecognition;
+      setVoiceSupported(supported);
     };
     checkSupport();
-  }, []);
+  }, [setVoiceSupported]);
 
   const toggleListening = useCallback(() => {
     if (voice.isListening) {
@@ -203,7 +224,7 @@ export function VoiceCommandCard() {
         onResult: (transcript, isFinal) => {
           if (isFinal) {
             voice.setTranscript(transcript);
-            processCommand(transcript);
+            processCommand(transcript, 'voice');
           } else {
             voice.setInterimTranscript(transcript);
           }
@@ -232,7 +253,7 @@ export function VoiceCommandCard() {
     e.preventDefault();
     if (textInput.trim()) {
       voice.setTranscript(textInput);
-      processCommand(textInput);
+      processCommand(textInput, 'typed');
       setTextInput('');
     }
   };
@@ -299,7 +320,7 @@ export function VoiceCommandCard() {
         <button
           onClick={toggleListening}
           disabled={!voice.isSupported}
-          className={`flex h-14 w-14 items-center justify-center rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
+          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 ${
             voice.isListening
               ? 'bg-red-500 text-white animate-pulse shadow-lg shadow-red-200'
               : 'bg-primary-500 text-white hover:bg-primary-600 shadow-lg shadow-primary-200'
@@ -315,14 +336,14 @@ export function VoiceCommandCard() {
           )}
         </button>
 
-        <form onSubmit={handleTextSubmit} className="flex flex-1 gap-2">
+        <form onSubmit={handleTextSubmit} className="flex min-w-0 flex-1 gap-2">
           <input
             ref={textInputRef}
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Type a command or use voice..."
-            className="flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
+            className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-800 placeholder-gray-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
             aria-label="Command input"
           />
           <button

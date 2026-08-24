@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseCommand, getCommandDescription } from '../lib/commandParser';
+import { parseCommand, parseCommands, getCommandDescription } from '../lib/commandParser';
 
 describe('Command Parser', () => {
   describe('Intent Detection', () => {
@@ -28,7 +28,9 @@ describe('Command Parser', () => {
 
     it('detects update intent', () => {
       expect(parseCommand('Change shoe size to 9').intent).toBe('update_item');
-      expect(parseCommand('Make the t-shirt quantity 3').intent).toBe('update_item');
+      const quantityUpdate = parseCommand('Make the t-shirt quantity 3');
+      expect(quantityUpdate.intent).toBe('update_item');
+      expect(quantityUpdate.quantity).toBe(3);
       expect(parseCommand('Change the phone color to blue').intent).toBe('update_item');
     });
 
@@ -53,13 +55,22 @@ describe('Command Parser', () => {
     });
 
     it('detects substitute intent', () => {
-      expect(parseCommand('Suggest alternatives to Nike shoes').intent).toBe('ask_substitutes');
+      const command = parseCommand('Suggest alternatives to Nike shoes');
+      expect(command.intent).toBe('ask_substitutes');
+      expect(command.productName).toBe('nike shoes');
       expect(parseCommand('Show similar products').intent).toBe('ask_substitutes');
     });
 
     it('detects recommendation intent', () => {
       expect(parseCommand('Recommend something').intent).toBe('ask_recommendations');
       expect(parseCommand('What else should I buy').intent).toBe('ask_recommendations');
+    });
+
+    it('detects Spanish and Hindi commands', () => {
+      expect(parseCommand('Agregar dos manzanas').intent).toBe('add_item');
+      expect(parseCommand('Buscar café orgánico').intent).toBe('search_products');
+      expect(parseCommand('Mujhe do seb jodo').intent).toBe('add_item');
+      expect(parseCommand('Doodh hatado').intent).toBe('remove_item');
     });
   });
 
@@ -86,6 +97,11 @@ describe('Command Parser', () => {
       expect(result.quantity).toBe(3);
       expect(result.unit).toBe('pair');
     });
+
+    it('extracts translated quantities', () => {
+      expect(parseCommand('Agregar dos manzanas').quantity).toBe(2);
+      expect(parseCommand('Mujhe teen seb jodo').quantity).toBe(3);
+    });
   });
 
   describe('Color Extraction', () => {
@@ -109,6 +125,12 @@ describe('Command Parser', () => {
     it('extracts number sizes', () => {
       expect(parseCommand('Find size 9 shoes').size).toBe('9');
     });
+
+    it('does not infer a size from letters inside product names', () => {
+      expect(parseCommand('Add bananas').size).toBeUndefined();
+      expect(parseCommand('Find Samsung phone').size).toBeUndefined();
+      expect(parseCommand('Add milk and bread').size).toBeUndefined();
+    });
   });
 
   describe('Brand Extraction', () => {
@@ -116,6 +138,11 @@ describe('Command Parser', () => {
       expect(parseCommand('Find Samsung phone').brand).toBe('Samsung');
       expect(parseCommand('Add Nike shoes').brand).toBe('Nike');
       expect(parseCommand('Show Apple products').brand).toBe('Apple');
+    });
+
+    it('does not infer brands from letters inside product names', () => {
+      expect(parseCommand('Find toothpaste under $5').brand).toBeUndefined();
+      expect(parseCommand('Add pineapple').brand).toBeUndefined();
     });
   });
 
@@ -134,6 +161,8 @@ describe('Command Parser', () => {
     it('extracts currency', () => {
       expect(parseCommand('Find shoes under 5000 rupees').currency).toBe('INR');
       expect(parseCommand('Find shoes under 50 dollars').currency).toBe('USD');
+      expect(parseCommand('Find toothpaste under $5').priceMax).toBe(5);
+      expect(parseCommand('Find toothpaste under $5').currency).toBe('USD');
     });
   });
 
@@ -175,6 +204,20 @@ describe('Command Parser', () => {
     it('extracts product names', () => {
       expect(parseCommand('Add milk').productName).toContain('milk');
       expect(parseCommand('Find running shoes').productName).toContain('running shoes');
+    });
+
+    it('removes quantities, units, and update properties from product names', () => {
+      expect(parseCommand('Add 2 bottles of water').productName).toBe('water');
+      expect(parseCommand('Make the t-shirt quantity 3').productName).toBe('t shirt');
+      expect(parseCommand('Change shoe size to 9').productName).toBe('shoe');
+      expect(parseCommand('Agregar dos manzanas').productName).toBe('apples');
+      expect(parseCommand('Mujhe do seb jodo').productName).toBe('apples');
+    });
+
+    it('splits simple multi-item add commands', () => {
+      const commands = parseCommands('Add milk and bread to my list');
+      expect(commands.map(command => command.productName)).toEqual(['milk', 'bread']);
+      expect(commands.every(command => command.intent === 'add_item')).toBe(true);
     });
   });
 

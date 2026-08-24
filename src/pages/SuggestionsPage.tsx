@@ -8,8 +8,8 @@ export function SuggestionsPage() {
   const { suggestions, isLoading, loadSuggestions } = useSuggestionsStore();
 
   useEffect(() => {
-    loadSuggestions();
-  }, [loadSuggestions]);
+    if (suggestions.length === 0) loadSuggestions();
+  }, [loadSuggestions, suggestions.length]);
 
   return (
     <div className="space-y-4">

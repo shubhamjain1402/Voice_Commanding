@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { searchProducts, getProductById, getProductsByCategory, formatPrice } from '../services/productSearch';
+import { searchProducts, getProductById, getProductsByCategory, formatPrice, toCatalogPrice } from '../services/productSearch';
 import { productCatalog } from '../data/productCatalog';
 
 describe('Product Search', () => {
@@ -16,6 +16,12 @@ describe('Product Search', () => {
         const searchable = `${p.name} ${p.brand} ${p.category}`.toLowerCase();
         expect(searchable).toContain('samsung');
       });
+    });
+
+    it('requires every meaningful query word to match', () => {
+      const results = searchProducts({ query: 'Samsung phone' });
+      expect(results.length).toBeGreaterThan(0);
+      expect(results.every(product => product.brand === 'Samsung')).toBe(true);
     });
 
     it('filters by category', () => {
@@ -37,6 +43,12 @@ describe('Product Search', () => {
         expect(p.price).toBeGreaterThanOrEqual(1000);
         expect(p.price).toBeLessThanOrEqual(5000);
       });
+    });
+
+    it('supports the brief toothpaste-under-five-dollars scenario', () => {
+      const results = searchProducts({ query: 'toothpaste', priceMax: toCatalogPrice(5, 'USD') });
+      expect(results.map(product => product.name)).toContain('Herbal Fresh Toothpaste');
+      expect(results.every(product => product.price <= 415)).toBe(true);
     });
 
     it('filters by color', () => {
@@ -120,6 +132,14 @@ describe('Product Search', () => {
 
     it('formats EUR price', () => {
       expect(formatPrice(25, 'EUR')).toBe('€25');
+    });
+  });
+
+  describe('catalog currency conversion', () => {
+    it('converts spoken foreign-currency limits to the INR demo catalog', () => {
+      expect(toCatalogPrice(5, 'USD')).toBe(415);
+      expect(toCatalogPrice(10, 'EUR')).toBe(900);
+      expect(toCatalogPrice(500, 'INR')).toBe(500);
     });
   });
 

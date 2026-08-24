@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, ShoppingBag, Calendar } from 'lucide-react';
+import { Clock, Calendar } from 'lucide-react';
 import { useShoppingListStore } from '../store';
 import { EmptyState } from '../components/EmptyState';
 import { formatPrice } from '../services/productSearch';

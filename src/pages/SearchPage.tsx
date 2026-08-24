@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Filter, X, SlidersHorizontal } from 'lucide-react';
-import { useSearchStore, useUIStore } from '../store';
+import React, { useState } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import { useSearchStore } from '../store';
 import { ProductCard } from '../components/ProductCard';
 import { EmptyState } from '../components/EmptyState';
-import { ProductCategory } from '../types';
+import { ProductCategory, SearchFilters } from '../types';
 import { getAllCategories } from '../lib/categorization';
 
 export function SearchPage() {
@@ -23,7 +23,7 @@ export function SearchPage() {
   const handleSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
     setQuery(localQuery);
-    const newFilters: any = { query: localQuery };
+    const newFilters: SearchFilters = { query: localQuery };
     if (filterCategory) newFilters.category = filterCategory;
     if (filterBrand) newFilters.brand = filterBrand;
     if (filterPriceMax) newFilters.priceMax = parseFloat(filterPriceMax);

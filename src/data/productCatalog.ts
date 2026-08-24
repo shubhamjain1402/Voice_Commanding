@@ -1474,6 +1474,42 @@ export const productCatalog: Product[] = [
     similarProductIds: [],
   },
 
+  // ============ ORAL CARE ============
+  {
+    id: 'beauty-007',
+    name: 'Herbal Fresh Toothpaste',
+    brand: 'Himalaya',
+    category: 'Beauty & Personal Care',
+    subcategory: 'Oral Care',
+    price: 299,
+    currency: 'INR',
+    rating: 4.4,
+    reviewCount: 4200,
+    size: ['150 g'],
+    tags: ['toothpaste', 'herbal', 'oral-care', 'fluoride-free'],
+    availability: true,
+    imageUrl: '',
+    substituteProductIds: ['beauty-008'],
+    similarProductIds: ['beauty-008'],
+  },
+  {
+    id: 'beauty-008',
+    name: 'Sensitive Care Toothpaste',
+    brand: 'Colgate',
+    category: 'Beauty & Personal Care',
+    subcategory: 'Oral Care',
+    price: 449,
+    currency: 'INR',
+    rating: 4.6,
+    reviewCount: 7600,
+    size: ['120 g'],
+    tags: ['toothpaste', 'sensitive', 'oral-care'],
+    availability: true,
+    imageUrl: '',
+    substituteProductIds: ['beauty-007'],
+    similarProductIds: ['beauty-007'],
+  },
+
   // ============ GIFTS ============
   {
     id: 'gift-001',

@@ -77,6 +77,11 @@ export interface ShoppingListItem {
   selectedProductId?: string;
 }
 
+export type UndoEntry =
+  | { type: 'add'; item: ShoppingListItem }
+  | { type: 'remove'; item: ShoppingListItem }
+  | { type: 'clear'; items: ShoppingListItem[] };
+
 export interface Product {
   id: string;
   name: string;

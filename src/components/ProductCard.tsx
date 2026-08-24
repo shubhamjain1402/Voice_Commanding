@@ -1,7 +1,7 @@
 import React from 'react';
-import { Star, ShoppingCart, GitCompare, Eye, Heart } from 'lucide-react';
+import { Star, ShoppingCart, GitCompare, Eye } from 'lucide-react';
 import { Product } from '../types';
-import { useUIStore, useShoppingListStore, useSettingsStore } from '../store';
+import { useUIStore, useShoppingListStore } from '../store';
 import { formatPrice } from '../services/productSearch';
 import { getCategoryIcon } from '../lib/categorization';
 import { categorizeItem } from '../lib/categorization';
@@ -16,7 +16,6 @@ export function ProductCard({ product }: Props) {
   const setShowProductDetails = useUIStore(s => s.setShowProductDetails);
   const toggleCompareItem = useUIStore(s => s.toggleCompareItem);
   const compareItems = useUIStore(s => s.compareItems);
-  const currency = useSettingsStore(s => s.currency);
 
   const isInCompare = compareItems.some(i => i.productId === product.id);
 
@@ -95,17 +94,17 @@ export function ProductCard({ product }: Props) {
       )}
 
       {/* Actions */}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={handleAddToList}
-          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-500 px-3 py-2 text-xs font-medium text-white hover:bg-primary-600 transition-colors"
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary-500 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-primary-600 sm:w-auto sm:flex-1"
         >
           <ShoppingCart className="h-3.5 w-3.5" />
           Add to List
         </button>
         <button
           onClick={() => toggleCompareItem(product.id)}
-          className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
+          className={`flex h-11 w-11 items-center justify-center rounded-lg border transition-colors ${
             isInCompare
               ? 'border-primary-500 bg-primary-50 text-primary-600'
               : 'border-gray-200 text-gray-500 hover:bg-gray-50'
@@ -117,7 +116,7 @@ export function ProductCard({ product }: Props) {
         </button>
         <button
           onClick={() => setShowProductDetails(product)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 text-gray-500 hover:bg-gray-50"
           aria-label="View details"
           title="View details"
         >
