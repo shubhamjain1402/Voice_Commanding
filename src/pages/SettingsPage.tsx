@@ -160,7 +160,6 @@ export function SettingsPage() {
         <p className="text-xs text-gray-500 leading-relaxed">
           Voice recognition is processed by your browser's speech API. We do not store raw voice recordings.
           Only your shopping actions, typed commands, and preferences are saved locally on your device.
-          When Firebase is configured, data is synced to your personal Firestore account.
         </p>
       </div>
 

@@ -2,9 +2,15 @@
 
 A mobile-first voice shopping assistant built with React, TypeScript, Zustand, and the browser Web Speech API.
 
-**Live application:** [https://shubhamjain1402.github.io/Voice_Commanding/](https://shubhamjain1402.github.io/Voice_Commanding/)
+**Live application:** [https://voice-commanding.vercel.app/](https://voice-commanding.vercel.app/)
 
 **Source:** [github.com/shubhamjain1402/Voice_Commanding](https://github.com/shubhamjain1402/Voice_Commanding)
+
+## Deliverables
+
+1. [Public Vercel application](https://voice-commanding.vercel.app/)
+2. [GitHub source repository](https://github.com/shubhamjain1402/Voice_Commanding)
+3. [Implementation approach](APPROACH.md) (under 200 words)
 
 ## What it demonstrates
 
@@ -78,16 +84,16 @@ Shopping data stays in browser localStorage. Raw audio is not stored by ShopVoic
 
 ## Deployment
 
-Every push to `main` runs lint, tests, and a production build before deploying `dist` to GitHub Pages through [the deployment workflow](.github/workflows/deploy.yml).
+The production application is deployed publicly on Vercel. `vercel.json` defines the Vite build, output directory, caching, and security headers.
 
-The repository also includes `firebase.json` for optional Firebase Hosting:
+To publish a production deployment from the connected Vercel project:
 
 ```bash
-npm run build
-npx firebase-tools login
-npx firebase-tools use --add
-npx firebase-tools deploy --only hosting
+npm run check
+npx vercel --prod
 ```
+
+Every push to `main` also runs lint, tests, and a production build before publishing the verified `dist` bundle to GitHub Pages through [the deployment workflow](.github/workflows/deploy.yml).
 
 ## Limitations and next production steps
 

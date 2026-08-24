@@ -2,11 +2,10 @@ node_modules/
 dist/
 .env
 .env.*
-!.env.example
 .freebuff/
+.vercel/
 coverage/
 *.log
 *.log.err
 .DS_Store
 Thumbs.db
-
