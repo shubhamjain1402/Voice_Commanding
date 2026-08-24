@@ -2,13 +2,13 @@
 
 A mobile-first voice shopping assistant built with React, TypeScript, Zustand, and the browser Web Speech API.
 
-**Live application:** [https://voice-commanding.vercel.app/](https://voice-commanding.vercel.app/)
+**Live application:** [https://voice-commanding-shubham1402.vercel.app/](https://voice-commanding-shubham1402.vercel.app/)
 
 **Source:** [github.com/shubhamjain1402/Voice_Commanding](https://github.com/shubhamjain1402/Voice_Commanding)
 
 ## Deliverables
 
-1. [Public Vercel application](https://voice-commanding.vercel.app/)
+1. [Public Vercel application](https://voice-commanding-shubham1402.vercel.app/)
 2. [GitHub source repository](https://github.com/shubhamjain1402/Voice_Commanding)
 3. [Implementation approach](APPROACH.md) (under 200 words)
 
@@ -44,7 +44,7 @@ The product catalog and currency conversion rates are deterministic demo data. T
 
 ## Run locally
 
-Requirements: Node.js 20+ and npm.
+Requirements: Node.js 20.19+ and npm.
 
 ```bash
 git clone https://github.com/shubhamjain1402/Voice_Commanding.git
